@@ -35,4 +35,29 @@
   .paper { background:#fffdf4; border:10px double var(--green); text-align:center; padding:32px 20px; width:100%; max-width:620px; }
   .paper h2 { font-size:2rem; }
   .paper .hero { font-size:1.8rem; font-weight:bold; }
-  .sign {
+  .sign { display:flex; justify-content:space-between; margin-top:30px; }
+  @media print {
+    header, nav, main, footer, #redeem, .no-print { display:none !important; }
+    #certificate { position:static; background:none; }
+  }
+  footer { text-align:center; padding:16px; font-size:.9rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>♻️ <bdi>Plastic Heroes</bdi></h1>
+  <h2 style="color:#fff">أبطال البلاستيك</h2>
+  <p>اجمع الزجاجات، اكسب النقاط، واحمِ البيئة</p>
+</header>
+
+<nav>
+  <a href="#how">كيف تشارك؟</a>
+  <a href="#add">سجّل زجاجاتك</a>
+  <a href="#committee">اللجنة</a>
+  <a href="#top">لوحة الأبطال</a>
+</nav>
+
+<main>
+  <section id="how">
+    <h2>كيف
