@@ -332,6 +332,76 @@ $("clearBoard").onclick = () => {
 };
 
 showBoard();
+
+// ربط Firebase Realtime Database بالاحتفاظ بكل الدوال الأصلية أعلاه
+const FIREBASE_DB_URL = "https://plastic-heroes-87152-default-rtdb.firebaseio.com";
+const FIREBASE_DB_NODE = "/plasticHeroes";
+
+async function pullFirebaseData() {
+  try {
+    const response = await fetch(FIREBASE_DB_URL + FIREBASE_DB_NODE + ".json");
+    if (!response.ok) return;
+    const cloudData = await response.json();
+    if (cloudData && typeof cloudData === "object") {
+      students = Array.isArray(cloudData.students) ? cloudData.students : [];
+      requests = Array.isArray(cloudData.requests) ? cloudData.requests : [];
+      save("students", students);
+      save("requests", requests);
+      showBoard();
+      if (!$("panel").hidden) showRequests();
+    }
+  } catch (err) {}
+}
+
+async function pushFirebaseData() {
+  save("students", students);
+  save("requests", requests);
+  try {
+    await fetch(FIREBASE_DB_URL + FIREBASE_DB_NODE + ".json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ students, requests })
+    });
+  } catch (err) {}
+}
+
+const origFormHandler = $("form").onsubmit;
+$("form").addEventListener("submit", async function () {
+  setTimeout(() => { pushFirebaseData(); }, 50);
+});
+
+const origApprove = approve;
+approve = function (i, count) {
+  origApprove(i, count);
+  pushFirebaseData();
+};
+
+const origOpenRedeem = openRedeem;
+openRedeem = function (s, done) {
+  origOpenRedeem(s, done);
+  const btns = $("options").querySelectorAll("button");
+  btns.forEach(btn => {
+    const oldClick = btn.onclick;
+    btn.onclick = function () {
+      if (oldClick) oldClick.call(this);
+      pushFirebaseData();
+    };
+  });
+};
+
+const origClearClick = $("clearBoard").onclick;
+$("clearBoard").onclick = function () {
+  if (origClearClick) origClearClick.call(this);
+  pushFirebaseData();
+};
+
+const origEnterClick = $("enter").onclick;
+$("enter").onclick = function () {
+  if (origEnterClick) origEnterClick.call(this);
+  if (!$("panel").hidden) pullFirebaseData();
+};
+
+pullFirebaseData();
 </script>
 </body>
 </html>
