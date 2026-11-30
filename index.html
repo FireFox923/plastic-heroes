@@ -60,4 +60,278 @@
 
 <main>
   <section id="how">
-    <h2>كيف
+    <h2>كيف تشارك؟</h2>
+    <ol>
+      <li>اجمع الزجاجات البلاستيكية الفارغة.</li>
+      <li>نظّفها وسلّمها لمشرف التجميع في المدرسة.</li>
+      <li>تعدّ اللجنة الزجاجات وتؤكدها: كل زجاجة = 5 نقاط.</li>
+      <li>عند 100 نقطة تحصل على شهادة تقدير 🏅</li>
+    </ol>
+  </section>
+
+  <section id="prizes">
+    <h2>🎁 الجوائز</h2>
+    <ul style="padding-right:22px">
+      <li><strong>100 نقطة</strong> = 15 جنيهاً</li>
+      <li><strong>150 نقطة</strong> = 30 جنيهاً</li>
+    </ul>
+    <p>📍 <strong>تُسلَّم عند لجنة التجميع</strong></p>
+  </section>
+
+  <section id="add">
+    <h2>سجّل زجاجاتك</h2>
+    <p>اكتب بياناتك ثم سلّم الزجاجات للجنة لتتأكد منها.</p>
+    <form id="form">
+      <label for="name">اسم الطالب</label>
+      <input id="name" required>
+      <label for="grade">الفصل</label>
+      <input id="grade" placeholder="مثال: 5 أ" required>
+      <label for="count">عدد الزجاجات</label>
+      <input id="count" type="number" min="1" max="500" required>
+      <button type="submit">أرسل للجنة</button>
+    </form>
+    <p id="message" role="status"></p>
+    <p id="mailStatus" role="status"></p>
+    <a id="whatsapp" target="_blank" rel="noopener" hidden style="display:inline-block;background:#25d366;color:#073b1b;padding:10px 18px;border-radius:8px;font-weight:bold;text-decoration:none">📲 أرسل الطلب للجنة على واتساب</a>
+  </section>
+
+  <section id="committee">
+    <h2>🔒 لجنة الجمع</h2>
+    <div id="login">
+      <label for="pin" id="pinLabel">الرقم السري للجنة</label>
+      <input id="pin" type="password" inputmode="numeric">
+      <button type="button" id="enter">دخول</button>
+      <p id="pinMessage"></p>
+    </div>
+    <div id="panel" hidden>
+      <p>عُدّ الزجاجات بنفسك، صحّح العدد إن لزم، ثم أكّد.</p>
+      <div class="table-box">
+        <table>
+          <thead><tr><th>الطالب</th><th>الفصل</th><th>العدد الفعلي</th><th>القرار</th></tr></thead>
+          <tbody id="requests"></tbody>
+        </table>
+      </div>
+      <button type="button" id="logout">خروج</button>
+      <button type="button" id="clearBoard" class="danger">🗑️ مسح المتصدرين</button>
+    </div>
+  </section>
+
+  <section id="top">
+    <h2>🏆 لوحة الأبطال</h2>
+    <p class="total">مجموع الزجاجات المجمّعة: <strong id="total">0</strong></p>
+    <div class="table-box"><table>
+      <thead><tr><th>الترتيب</th><th>الطالب</th><th>الفصل</th><th>الزجاجات</th><th>الرصيد</th><th>الشهادة</th><th>الجائزة</th></tr></thead>
+      <tbody id="board"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<div id="certificate" hidden>
+  <div class="paper">
+    <h2>🏅 شهادة تقدير</h2>
+    <p>تتقدم لجنة جمع البلاستيك بالشكر إلى الطالب/ة</p>
+    <p class="hero" id="certName"></p>
+    <p id="certDetails"></p>
+    <p>تقديراً للمساهمة في حماية البيئة وإعادة التدوير 🌱</p>
+    <div class="sign"><span>التاريخ: <span id="certDate"></span></span><span>توقيع اللجنة: ..........</span></div>
+    <button type="button" class="no-print" id="print">طباعة</button>
+    <button type="button" class="no-print" id="close">إغلاق</button>
+  </div>
+</div>
+
+<div id="redeem" hidden>
+  <div class="box">
+    <h2>استبدال النقاط</h2>
+    <p id="redeemInfo"></p>
+    <div id="options"></div>
+    <p><strong>تُسلَّم عند لجنة التجميع</strong></p>
+    <p id="redeemMessage" style="color:var(--green);font-weight:bold"></p>
+    <button type="button" id="redeemClose">إغلاق</button>
+  </div>
+</div>
+
+<footer>مشروع مدرسي لمسابقة عقول خضراء 🌱</footer>
+
+<script>
+// كود JavaScript: الطلبات وتأكيد اللجنة والنقاط والشهادة
+const POINTS = 5;   // نقاط الزجاجة الواحدة
+const PRIZE = 100;  // النقاط المطلوبة للشهادة
+// الجوائز المالية: النقاط المخصومة والمبلغ
+const REWARDS = [{ points: 100, money: 15 }, { points: 150, money: 30 }];
+const PHONE = "201221192867"; // رقم اللجنة بكود مصر
+const EMAIL = "monayehia2009@gmail.com";
+
+// إرسال الطلب إلى اللجنة: إيميل تلقائي (خدمة FormSubmit) وزر واتساب
+function notify(r) {
+  const text = "طلب جديد - Plastic Heroes\nالطالب: " + r.name + "\nالفصل: " + r.grade + "\nعدد الزجاجات: " + r.bottles;
+  $("whatsapp").href = "https://wa.me/" + PHONE + "?text=" + encodeURIComponent(text);
+  $("whatsapp").hidden = false;
+  $("mailStatus").textContent = "جارٍ إرسال الإيميل...";
+  fetch("https://formsubmit.co/ajax/" + EMAIL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "application/json" },
+    body: JSON.stringify({ _subject: "طلب تجميع بلاستيك جديد", الطالب: r.name, الفصل: r.grade, الزجاجات: r.bottles })
+  })
+    .then(res => res.json().then(data => {
+      if (!res.ok || String(data.success) !== "true") throw new Error();
+      $("mailStatus").textContent = "تم إرسال الإيميل للجنة ✅";
+    }))
+    .catch(() => $("mailStatus").textContent = "لم يُرسل الإيميل. استخدم زر واتساب.");
+}
+const $ = id => document.getElementById(id);
+
+function load(key, empty) {
+  try { return JSON.parse(localStorage.getItem(key)) || empty; } catch (e) { return empty; }
+}
+function save(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+}
+
+let students = load("students", []); // النقاط المؤكدة
+let requests = load("requests", []); // في انتظار اللجنة
+let pin = load("pin", "");
+
+function button(text, action) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "small";
+  b.textContent = text;
+  b.onclick = action;
+  return b;
+}
+function emptyRow(body, columns, text) {
+  const cell = body.insertRow().insertCell();
+  cell.colSpan = columns;
+  cell.textContent = text;
+}
+
+function showBoard() {
+  students.sort((a, b) => b.bottles - a.bottles);
+  $("board").innerHTML = "";
+  let total = 0;
+  students.forEach((s, i) => {
+    total += s.bottles;
+    const points = s.bottles * POINTS;
+    const row = $("board").insertRow();
+    [i + 1, s.name, s.grade, s.bottles, balance(s)]
+      .forEach(value => row.insertCell().textContent = value);
+    const cell = row.insertCell();
+    if (points >= PRIZE) cell.append(button("🏅 عرض", () => certificate(s)));
+    else cell.textContent = "باقي " + (PRIZE - points) + " نقطة";
+    row.insertCell().append(button("🔄 استبدال النقاط", () => openRedeem(s)));
+  });
+  if (!students.length) emptyRow($("board"), 7, "لا توجد نقاط مؤكدة بعد.");
+  $("total").textContent = total;
+}
+
+// الرصيد = كل النقاط ناقص ما تم استبداله
+function balance(s) { return s.bottles * POINTS - (s.spent || 0); }
+
+function openRedeem(s, done) {
+  const committee = !$("panel").hidden;
+  $("redeemInfo").textContent = s.name + " - رصيدك: " + balance(s) + " نقطة";
+  $("redeemMessage").textContent = done || (committee ? "" : "الاستبدال يتم بعد دخول لجنة التجميع بالرقم السري.");
+  $("options").innerHTML = "";
+  REWARDS.forEach(r => {
+    const b = button(r.points + " نقطة ← " + r.money + " جنيهاً", () => {
+      if ($("panel").hidden || balance(s) < r.points) return;
+      s.spent = (s.spent || 0) + r.points;
+      save("students", students);
+      showBoard();
+      openRedeem(s, "تم خصم " + r.points + " نقطة. سلّم الطالب " + r.money + " جنيهاً ✅");
+    });
+    b.disabled = !committee || balance(s) < r.points;
+    $("options").append(b);
+  });
+  $("redeem").hidden = false;
+}
+$("redeemClose").onclick = () => $("redeem").hidden = true;
+
+function showRequests() {
+  $("requests").innerHTML = "";
+  requests.forEach((r, i) => {
+    const row = $("requests").insertRow();
+    row.insertCell().textContent = r.name;
+    row.insertCell().textContent = r.grade;
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = 1;
+    input.value = r.bottles;
+    row.insertCell().append(input);
+    row.insertCell().append(
+      button("✅ تأكيد", () => approve(i, Number(input.value))),
+      button("❌ رفض", () => { requests.splice(i, 1); save("requests", requests); showRequests(); })
+    );
+  });
+  if (!requests.length) emptyRow($("requests"), 4, "لا توجد طلبات.");
+}
+
+function approve(i, count) {
+  if (!Number.isInteger(count) || count < 1) return;
+  const r = requests[i];
+  const old = students.find(s => s.name === r.name && s.grade === r.grade);
+  if (old) old.bottles += count;
+  else students.push({ name: r.name, grade: r.grade, bottles: count });
+  requests.splice(i, 1);
+  save("students", students);
+  save("requests", requests);
+  showRequests();
+  showBoard();
+}
+
+function certificate(s) {
+  $("certName").textContent = s.name;
+  $("certDetails").textContent = "الفصل " + s.grade + " - جمع " + s.bottles + " زجاجة وحصل على " + s.bottles * POINTS + " نقطة";
+  $("certDate").textContent = new Date().toLocaleDateString("ar-EG");
+  $("certificate").hidden = false;
+}
+$("close").onclick = () => $("certificate").hidden = true;
+$("print").onclick = () => window.print();
+// الطباعة لا تعمل داخل صفحة المعاينة، فنخفي الزر هناك
+if (window.self !== window.top) $("print").hidden = true;
+
+$("form").addEventListener("submit", function (event) {
+  event.preventDefault();
+  const name = $("name").value.trim();
+  const grade = $("grade").value.trim();
+  const bottles = Number($("count").value);
+  if (!name || !grade || !Number.isInteger(bottles) || bottles < 1) return;
+  requests.push({ name, grade, bottles });
+  save("requests", requests);
+  notify({ name, grade, bottles });
+  $("message").textContent = "تم الإرسال يا " + name + ". سلّم الزجاجات للجنة لتأكيدها ⏳";
+  this.reset();
+  showRequests();
+});
+
+if (!pin) $("pinLabel").textContent = "أول مرة: اختر رقماً سرياً للجنة (4 أرقام على الأقل)";
+$("enter").onclick = () => {
+  const typed = $("pin").value;
+  if (!pin) {
+    if (!/^[0-9]{4,}$/.test(typed)) { $("pinMessage").textContent = "اكتب 4 أرقام على الأقل."; return; }
+    pin = typed;
+    save("pin", pin);
+    $("pinLabel").textContent = "الرقم السري للجنة";
+  }
+  if (typed !== pin) { $("pinMessage").textContent = "الرقم السري غير صحيح."; return; }
+  $("pin").value = "";
+  $("pinMessage").textContent = "";
+  $("login").hidden = true;
+  $("panel").hidden = false;
+  showRequests();
+};
+$("logout").onclick = () => { $("panel").hidden = true; $("login").hidden = false; };
+
+$("clearBoard").onclick = () => {
+  if (!students.length) return;
+  if (confirm("هل أنت متأكد من مسح جميع المتصدرين ونقاطهم؟ لا يمكن التراجع عن هذا الإجراء.")) {
+    students = [];
+    save("students", students);
+    showBoard();
+  }
+};
+
+showBoard();
+</script>
+</body>
+</html>
